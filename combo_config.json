@@ -1,0 +1,195 @@
+{
+  "target_game_root": "D:\\Game\\Wuthering Waves Game",
+  "autoclick_interval": 0.12,
+  "combo_loop_delay": 0.35,
+  "strict_game_check": true,
+  "delay_step": 0.01,
+  "hotkeys": {
+    "combo": "f6",
+    "click": "f7",
+    "stop": "f8",
+    "exit": "f10",
+    "delay_up": "f11",
+    "delay_down": "f9",
+    "record_toggle": "right"
+  },
+  "active_combo_set": "Combo hien tai",
+  "steps": [
+    {
+      "type": "click",
+      "value": "right",
+      "hold": 0.0,
+      "gap": 0.18
+    },
+    {
+      "type": "key",
+      "value": "e",
+      "hold": 0.07,
+      "gap": 0.16
+    },
+    {
+      "type": "key",
+      "value": "space",
+      "hold": 0.06,
+      "gap": 0.18
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.18
+    },
+    {
+      "type": "key",
+      "value": "1",
+      "hold": 0.07,
+      "gap": 0.18
+    },
+    {
+      "type": "key",
+      "value": "e",
+      "hold": 0.07,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.16
+    },
+    {
+      "type": "click",
+      "value": "left",
+      "hold": 0.0,
+      "gap": 0.18
+    },
+    {
+      "type": "key",
+      "value": "e",
+      "hold": 0.07,
+      "gap": 0.24
+    }
+  ],
+  "combo_sets": {
+    "Combo hien tai": {
+      "autoclick_interval": 0.12,
+      "combo_loop_delay": 0.35,
+      "steps": [
+        {
+          "type": "click",
+          "value": "right",
+          "hold": 0.0,
+          "gap": 0.18
+        },
+        {
+          "type": "key",
+          "value": "e",
+          "hold": 0.07,
+          "gap": 0.16
+        },
+        {
+          "type": "key",
+          "value": "space",
+          "hold": 0.06,
+          "gap": 0.18
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.18
+        },
+        {
+          "type": "key",
+          "value": "1",
+          "hold": 0.07,
+          "gap": 0.18
+        },
+        {
+          "type": "key",
+          "value": "e",
+          "hold": 0.07,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.16
+        },
+        {
+          "type": "click",
+          "value": "left",
+          "hold": 0.0,
+          "gap": 0.18
+        },
+        {
+          "type": "key",
+          "value": "e",
+          "hold": 0.07,
+          "gap": 0.24
+        }
+      ]
+    }
+  }
+}
