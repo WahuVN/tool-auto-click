@@ -1,75 +1,80 @@
-# Auto Combo Wuthering Waves (Tieng Viet)
+# ⚡ Windows Auto Clicker & Combo Macro
 
-## Tep chinh
-- `D:\TOOL\TOOL Auto Click\auto_combo.py`: chuong trinh GUI
-- `D:\TOOL\TOOL Auto Click\requirements.txt`: thu vien can cai
-- `D:\TOOL\TOOL Auto Click\run_auto_combo.bat`: chay nhanh
-- `D:\TOOL\TOOL Auto Click\combo_config.json`: cau hinh + cac bo combo
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version" />
+  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Status-Active-success?style=for-the-badge" alt="Status" />
+  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
+</p>
 
-## Cach chay
-1. Mo `D:\TOOL\TOOL Auto Click\run_auto_combo.bat`
-2. Nen chay bang quyen Administrator de phim nong on dinh
+Công cụ tự động hóa thao tác chuột và bàn phím (Macro / Combo Auto Click) nhẹ và mạnh mẽ trên Windows, có giao diện đồ họa (GUI) trực quan và bộ ghi macro thao tác thực tế theo thời gian thực.
 
-## Chuc nang moi
-- Giao dien full tieng Viet
-- Co tuy chon `Chi chay khi dung cua so game` (co the bo check de test nhanh)
-- Co bo ghi combo thuc te:
-  - `Bat dau ghi` -> vao game danh combo that
-  - `Dung ghi va nap` -> tool tu tinh delay va nap vao danh sach buoc
-  - `Huy ghi` -> bo ban ghi dang thu
-  - Hoac bam phim `Mui ten sang phai` de toggle bat/dung ghi nhanh
-- Quan ly nhieu bo combo:
-  - Chon bo combo
-  - Tai bo
-  - Luu bo hien tai
-  - Tao bo moi
-  - Xoa bo
-- Chinh delay truc tiep:
-  - Nut `-`/`+` cho `Hold` va `Gap` o tung buoc
-  - Nut `Cham hon +10%` va `Nhanh hon -10%` cho toan bo combo
-  - Phim nong tang/giam delay toan bo
+---
 
-## Phim nong mac dinh
-- `F6`: Bat/Tat Combo
-- `F7`: Bat/Tat Click
-- `F8`: Dung khan cap
-- `F10`: Thoat
-- `F11`: Tang delay toan bo
-- `F9`: Giam delay toan bo
-- `Right`: Bat/Dung ghi combo
+## 🚀 Tính năng nổi bật
 
-## Luu y
-- Tool chi bam phim/click khi cua so foreground dang o dung thu muc game da cai dat.
-- Dung macro trong game online co the vi pham dieu khoan su dung.
+- 🖥️ **Giao diện trực quan**: Hỗ trợ tiếng Việt đầy đủ, dễ dàng tinh chỉnh từng bước trong combo.
+- 🎯 **Chế độ nhận diện cửa sổ thông minh**: Tùy chọn chỉ kích hoạt khi đang ở đúng cửa sổ ứng dụng/game chỉ định (tránh click nhầm ra ngoài).
+- 🔴 **Bộ ghi Combo thời gian thực (Live Recorder)**:
+  - Bắt đầu ghi $	o$ thao tác trực tiếp trên game/ứng dụng.
+  - Tự động tính toán độ trễ (delay, hold, gap) giữa các phím và nạp vào danh sách các bước.
+- ⏱️ **Điều chỉnh độ trễ linh hoạt**:
+  - Tăng/giảm thời gian giữ phím (`Hold`) và khoảng nghỉ (`Gap`) cho từng bước.
+  - Phím tắt tăng/giảm nhanh $\pm 10\%$ độ trễ cho toàn bộ chuỗi combo.
+- 📂 **Quản lý cấu hình đa dạng**: Lưu, tải, tạo mới và chuyển đổi linh hoạt giữa các bộ combo khác nhau (`config.json`).
 
-## Meo ghi combo chuan
-1. Tat combo dang chay truoc khi ghi
-2. Bam `Bat dau ghi`
-3. Alt+Tab sang game, danh combo that 1 vong
-4. Quay lai app, bam `Dung ghi va nap`
-5. Xem danh sach step, sua hold/gap neu can
+---
 
-## Neu bam trong game khong chay
-1. Chay game va tool cung quyen Administrator
-2. Nhin dong `Cua so dang dung` trong app de kiem tra dang focus dung game
-3. Tam bo check `Chi chay khi dung cua so game`, bam `Ap dung`, roi thu lai
-4. Neu da tat check ma van khong chay thi game co the chan input gia lap
+## ⌨️ Phím tắt mặc định (Hotkeys)
 
-## Setup API tao anh 9Router
-1. Copy `D:\TOOL\TOOL Auto Click\.env.9router.example` thanh `D:\TOOL\TOOL Auto Click\.env.9router`
-2. Dien bien:
-   - `NINEROUTER_URL=https://...`
-   - `NINEROUTER_KEY=...` (neu server bat auth)
-3. Kiem tra model:
-   - `python nine_router_image.py discover`
-4. Tao anh va luu file:
-   - `python nine_router_image.py generate --model openai/dall-e-3 --prompt "watercolor mountains at sunrise" --size 1024x1024 --output out.png`
+| Phím tắt | Chức năng |
+| :--- | :--- |
+| **`F6`** | Bật / Tắt chạy Combo |
+| **`F7`** | Bật / Tắt Auto Click |
+| **`F8`** | Dừng khẩn cấp (Emergency Stop) |
+| **`F9`** | Giảm độ trễ toàn bộ chuỗi combo |
+| **`F11`** | Tăng độ trễ toàn bộ chuỗi combo |
+| **`F10`** | Thoát ứng dụng |
+| **`Mũi tên phải (→)`** | Bật / Dừng ghi thao tác combo nhanh |
 
-### Lenh mau khac
-- Lay URL thay vi file binary:
-  - `python nine_router_image.py generate --model gemini/gemini-3-pro-image-preview --prompt "neon city" --response-format url`
-- Lay base64 va tu dong ghi ra file:
-  - `python nine_router_image.py generate --model openai/dall-e-3 --prompt "retro game pixel art" --response-format b64_json --output out.png`
+---
 
-### Chay bang batch
-- `D:\TOOL\TOOL Auto Click\run_9router_image.bat`
+## 🛠️ Hướng dẫn cài đặt & Chạy
+
+### Cách 1: Chạy nhanh bằng script (Khuyên dùng)
+1. Tải source code hoặc clone repository về máy:
+   ```bash
+   git clone https://github.com/WahuVN/windows-auto-clicker.git
+   cd windows-auto-clicker
+   ```
+2. Nhấp đúp chuột vào file `run_auto_combo.bat` (khuyến khích chạy dưới quyền **Run as Administrator** để phím nóng hoạt động ổn định nhất).
+
+### Cách 2: Cài đặt thủ công qua Python
+```bash
+# Tạo môi trường ảo
+python -m venv .venv
+.\.venv\Scripts\activate
+
+# Cài đặt thư viện phụ thuộc
+pip install -r requirements.txt
+
+# Khởi chạy giao diện GUI
+python auto_combo.py
+```
+
+---
+
+## 💡 Mẹo sử dụng hiệu quả
+
+1. **Ghi combo mượt mà**:
+   - Tắt combo đang chạy trước khi bắt đầu ghi.
+   - Bấm **Bắt đầu ghi** $	o$ `Alt + Tab` sang game và đánh combo thử nghiệm 1 vòng.
+   - Quay lại tool bấm **Dừng ghi và nạp** để lưu các bước.
+2. **Khắc phục khi phím nóng không nhận trong game**:
+   - Chạy cả Tool và Game dưới quyền **Administrator**.
+   - Kiểm tra dòng trạng thái `Cửa sổ đang dùng` trong app để đảm bảo focus đúng cửa sổ.
+
+---
+
+## 📜 Giấy phép (License)
+Dự án được phân phối dưới giấy phép [MIT License](LICENSE).
