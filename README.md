@@ -1,80 +1,83 @@
-# ⚡ Windows Auto Clicker & Combo Macro
+# Windows Auto Clicker / Macro Recorder
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version" />
-  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Platform" />
-  <img src="https://img.shields.io/badge/Status-Active-success?style=for-the-badge" alt="Status" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
-</p>
+A lightweight Windows desktop macro tool built with Python, tkinter, `keyboard`, `mouse`, and `pydirectinput`.
 
-Công cụ tự động hóa thao tác chuột và bàn phím (Macro / Combo Auto Click) nhẹ và mạnh mẽ trên Windows, có giao diện đồ họa (GUI) trực quan và bộ ghi macro thao tác thực tế theo thời gian thực.
+The app can record keyboard/mouse actions, replay timed sequences, manage reusable combo presets, and optionally restrict playback to a selected foreground application.
 
----
+## Highlights
 
-## 🚀 Tính năng nổi bật
+- Record real keyboard and mouse input into editable macro steps.
+- Replay key presses and mouse clicks with per-step hold/gap timing.
+- Global hotkeys for start/stop, emergency stop, exit, recording toggle, and delay tuning.
+- Multiple named macro presets stored in JSON.
+- Foreground-process guard to prevent accidental playback in the wrong application.
+- Delay scaling for quick timing adjustments.
+- Background worker threads with explicit stop events.
+- Small tested helper layer for virtual-key resolution, path normalization, and step copying.
 
-- 🖥️ **Giao diện trực quan**: Hỗ trợ tiếng Việt đầy đủ, dễ dàng tinh chỉnh từng bước trong combo.
-- 🎯 **Chế độ nhận diện cửa sổ thông minh**: Tùy chọn chỉ kích hoạt khi đang ở đúng cửa sổ ứng dụng/game chỉ định (tránh click nhầm ra ngoài).
-- 🔴 **Bộ ghi Combo thời gian thực (Live Recorder)**:
-  - Bắt đầu ghi $	o$ thao tác trực tiếp trên game/ứng dụng.
-  - Tự động tính toán độ trễ (delay, hold, gap) giữa các phím và nạp vào danh sách các bước.
-- ⏱️ **Điều chỉnh độ trễ linh hoạt**:
-  - Tăng/giảm thời gian giữ phím (`Hold`) và khoảng nghỉ (`Gap`) cho từng bước.
-  - Phím tắt tăng/giảm nhanh $\pm 10\%$ độ trễ cho toàn bộ chuỗi combo.
-- 📂 **Quản lý cấu hình đa dạng**: Lưu, tải, tạo mới và chuyển đổi linh hoạt giữa các bộ combo khác nhau (`config.json`).
+## Requirements
 
----
+- Windows 10/11
+- Python 3.11+
 
-## ⌨️ Phím tắt mặc định (Hotkeys)
+```powershell
+python -m pip install -r requirements.txt
+```
 
-| Phím tắt | Chức năng |
-| :--- | :--- |
-| **`F6`** | Bật / Tắt chạy Combo |
-| **`F7`** | Bật / Tắt Auto Click |
-| **`F8`** | Dừng khẩn cấp (Emergency Stop) |
-| **`F9`** | Giảm độ trễ toàn bộ chuỗi combo |
-| **`F11`** | Tăng độ trễ toàn bộ chuỗi combo |
-| **`F10`** | Thoát ứng dụng |
-| **`Mũi tên phải (→)`** | Bật / Dừng ghi thao tác combo nhanh |
+## Run
 
----
-
-## 🛠️ Hướng dẫn cài đặt & Chạy
-
-### Cách 1: Chạy nhanh bằng script (Khuyên dùng)
-1. Tải source code hoặc clone repository về máy:
-   ```bash
-   git clone https://github.com/WahuVN/windows-auto-clicker.git
-   cd windows-auto-clicker
-   ```
-2. Nhấp đúp chuột vào file `run_auto_combo.bat` (khuyến khích chạy dưới quyền **Run as Administrator** để phím nóng hoạt động ổn định nhất).
-
-### Cách 2: Cài đặt thủ công qua Python
-```bash
-# Tạo môi trường ảo
-python -m venv .venv
-.\.venv\Scripts\activate
-
-# Cài đặt thư viện phụ thuộc
-pip install -r requirements.txt
-
-# Khởi chạy giao diện GUI
+```powershell
 python auto_combo.py
 ```
 
+Or use the included Windows launchers:
+
+- `00_MENU_AUTO_CLICK.bat`
+- `01_AUTO_COMBO.bat`
+- `03_CAI_DEPENDENCY.bat`
+
+## Default hotkeys
+
+| Action | Key |
+| --- | --- |
+| Toggle macro | `F6` |
+| Toggle auto-click | `F7` |
+| Emergency stop | `F8` |
+| Decrease delay | `F9` |
+| Exit | `F10` |
+| Increase delay | `F11` |
+| Toggle recorder | `Right Arrow` |
+
+All bindings can be changed in the UI.
+
+## Safety behavior
+
+The optional foreground guard checks the active process path/window before sending input. The emergency-stop hotkey disables both macro and auto-click workers immediately.
+
+Use automation only where you are allowed to do so. Applications and online services may prohibit macros or synthetic input.
+
+## Tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+CI also runs a compile check on Windows.
+
+## Project layout
+
+```text
+auto_combo.py          Main GUI and macro engine
+combo_config.json      Example/default macro configuration
+requirements.txt       Runtime dependencies
+tests/                 Helper tests
+.github/workflows/     Windows CI
+```
+
+## Notes
+
+The repository also contains a small experimental image-API client used during development; it is not required for the macro application.
+
 ---
 
-## 💡 Mẹo sử dụng hiệu quả
-
-1. **Ghi combo mượt mà**:
-   - Tắt combo đang chạy trước khi bắt đầu ghi.
-   - Bấm **Bắt đầu ghi** $	o$ `Alt + Tab` sang game và đánh combo thử nghiệm 1 vòng.
-   - Quay lại tool bấm **Dừng ghi và nạp** để lưu các bước.
-2. **Khắc phục khi phím nóng không nhận trong game**:
-   - Chạy cả Tool và Game dưới quyền **Administrator**.
-   - Kiểm tra dòng trạng thái `Cửa sổ đang dùng` trong app để đảm bảo focus đúng cửa sổ.
-
----
-
-## 📜 Giấy phép (License)
-Dự án được phân phối dưới giấy phép [MIT License](LICENSE).
+Vietnamese note: công cụ hỗ trợ ghi/phát lại chuỗi phím và click, chỉnh delay, lưu nhiều bộ combo và có khóa theo cửa sổ đang dùng.
