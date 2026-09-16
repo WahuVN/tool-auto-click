@@ -2,6 +2,7 @@ import ctypes
 import ctypes.wintypes as wintypes
 import json
 import os
+import sys
 import threading
 import time
 import tkinter as tk
@@ -11,14 +12,28 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 import keyboard
 import pydirectinput
 
+from macro_core import (
+    atomic_write_json,
+    clamp_speed,
+    export_document,
+    migrate_document,
+    normalize_position,
+    normalize_repeat,
+)
+
 try:
     import mouse
 except Exception:
     mouse = None
 
 
-APP_TITLE = "Auto Combo Wuthering Waves"
-CONFIG_FILE = "combo_config.json"
+APP_TITLE = "WAHU Auto Clicker & Macro Studio"
+APP_DIR = (
+    os.path.dirname(os.path.abspath(sys.executable))
+    if getattr(sys, "frozen", False)
+    else os.path.dirname(os.path.abspath(__file__))
+)
+CONFIG_FILE = os.path.join(APP_DIR, "combo_config.json")
 DEFAULT_COMBO_SET_NAME = "Combo hien tai"
 MIN_DELAY = 0.0
 DELAY_STEP_DEFAULT = 0.01
@@ -63,6 +78,12 @@ DEFAULT_CONFIG = {
     "target_game_root": r"D:\Game\Wuthering Waves Game",
     "autoclick_interval": 0.08,
     "combo_loop_delay": 0.03,
+    "speed_multiplier": 1.0,
+    "repeat_mode": "until_stopped",
+    "repeat_count": 1,
+    "click_position_mode": "cursor",
+    "fixed_x": 0,
+    "fixed_y": 0,
     "hotkeys": {
         "combo": "f6",
         "click": "f7",
@@ -206,16 +227,30 @@ class AutoComboApp:
         self.combo_running = threading.Event()
         self.click_running = threading.Event()
         self.stop_all = threading.Event()
+        self.combo_wake = threading.Event()
+        self.click_wake = threading.Event()
 
         self.target_game_root = DEFAULT_CONFIG["target_game_root"]
         self.autoclick_interval = float(DEFAULT_CONFIG["autoclick_interval"])
         self.combo_loop_delay = float(DEFAULT_CONFIG["combo_loop_delay"])
+        self.speed_multiplier = float(DEFAULT_CONFIG["speed_multiplier"])
+        self.repeat_mode = str(DEFAULT_CONFIG["repeat_mode"])
+        self.repeat_count = int(DEFAULT_CONFIG["repeat_count"])
+        self.click_position_mode = str(DEFAULT_CONFIG["click_position_mode"])
+        self.fixed_x = int(DEFAULT_CONFIG["fixed_x"])
+        self.fixed_y = int(DEFAULT_CONFIG["fixed_y"])
         self.strict_game_check = True
         self.combo_steps = deep_copy_steps(DEFAULT_CONFIG["steps"])
 
         self.target_var = tk.StringVar(value=self.target_game_root)
         self.autoclick_var = tk.StringVar(value=str(self.autoclick_interval))
         self.combo_loop_var = tk.StringVar(value=str(self.combo_loop_delay))
+        self.speed_var = tk.StringVar(value=str(self.speed_multiplier))
+        self.repeat_mode_var = tk.StringVar(value=self.repeat_mode)
+        self.repeat_count_var = tk.StringVar(value=str(self.repeat_count))
+        self.click_position_mode_var = tk.StringVar(value=self.click_position_mode)
+        self.fixed_x_var = tk.StringVar(value=str(self.fixed_x))
+        self.fixed_y_var = tk.StringVar(value=str(self.fixed_y))
         self.strict_game_check_var = tk.BooleanVar(value=self.strict_game_check)
         self.foreground_info_var = tk.StringVar(value="-")
 
@@ -268,6 +303,10 @@ class AutoComboApp:
         self.click_thread.start()
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.root.bind("<Control-s>", lambda _event: self.save_config())
+        self.root.bind("<Control-o>", lambda _event: self.import_macro())
+        self.root.bind("<Control-e>", lambda _event: self.export_macro())
+        self.root.bind("<Escape>", lambda _event: self.emergency_stop())
         self.root.after(120, self.process_log_queue)
         self.root.after(250, self.refresh_runtime_status)
 
@@ -310,6 +349,39 @@ class AutoComboApp:
         ttk.Label(top_frame, textvariable=self.foreground_info_var).grid(row=2, column=3, columnspan=2, sticky="w", pady=(8, 0))
 
         top_frame.columnconfigure(1, weight=1)
+
+        playback_frame = ttk.LabelFrame(outer, text="Che do phat", padding=10)
+        playback_frame.pack(fill="x", pady=(10, 0))
+        ttk.Label(playback_frame, text="Toc do").grid(row=0, column=0, sticky="w")
+        ttk.Combobox(
+            playback_frame,
+            textvariable=self.speed_var,
+            values=["0.5", "0.75", "1.0", "1.25", "1.5", "2.0", "3.0"],
+            width=8,
+        ).grid(row=0, column=1, padx=(4, 12), sticky="w")
+        ttk.Label(playback_frame, text="Lap").grid(row=0, column=2, sticky="w")
+        ttk.Combobox(
+            playback_frame,
+            textvariable=self.repeat_mode_var,
+            values=["until_stopped", "count"],
+            state="readonly",
+            width=15,
+        ).grid(row=0, column=3, padx=(4, 6), sticky="w")
+        ttk.Entry(playback_frame, textvariable=self.repeat_count_var, width=8).grid(row=0, column=4, padx=(0, 12))
+        ttk.Label(playback_frame, text="Vi tri auto-click").grid(row=0, column=5, sticky="w")
+        ttk.Combobox(
+            playback_frame,
+            textvariable=self.click_position_mode_var,
+            values=["cursor", "fixed"],
+            state="readonly",
+            width=10,
+        ).grid(row=0, column=6, padx=(4, 6))
+        ttk.Label(playback_frame, text="X").grid(row=0, column=7, sticky="e")
+        ttk.Entry(playback_frame, textvariable=self.fixed_x_var, width=7).grid(row=0, column=8, padx=(4, 6))
+        ttk.Label(playback_frame, text="Y").grid(row=0, column=9, sticky="e")
+        ttk.Entry(playback_frame, textvariable=self.fixed_y_var, width=7).grid(row=0, column=10, padx=(4, 6))
+        ttk.Button(playback_frame, text="Lay vi tri chuot", command=self.capture_cursor_position).grid(row=0, column=11, padx=(4, 6))
+        ttk.Button(playback_frame, text="Ap dung", command=self.apply_settings_from_ui).grid(row=0, column=12)
 
         combo_set_frame = ttk.LabelFrame(outer, text="Bo combo", padding=10)
         combo_set_frame.pack(fill="x", pady=(10, 0))
@@ -485,6 +557,8 @@ class AutoComboApp:
         ttk.Button(actions_frame, text="Tai cau hinh", command=lambda: self.load_config(silent=False)).pack(
             side="left", padx=(6, 0)
         )
+        ttk.Button(actions_frame, text="Xuat macro", command=self.export_macro).pack(side="left", padx=(6, 0))
+        ttk.Button(actions_frame, text="Nhap macro", command=self.import_macro).pack(side="left", padx=(6, 0))
 
         status_frame = ttk.LabelFrame(outer, text="Trang thai", padding=10)
         status_frame.pack(fill="x", pady=(10, 0))
@@ -1041,6 +1115,51 @@ class AutoComboApp:
             "gap": gap,
         }
 
+    def capture_cursor_position(self) -> None:
+        x, y = pydirectinput.position()
+        self.fixed_x_var.set(str(int(x)))
+        self.fixed_y_var.set(str(int(y)))
+        self.click_position_mode_var.set("fixed")
+        self.set_status(f"Da lay vi tri chuot: {int(x)}, {int(y)}")
+
+    def export_macro(self) -> None:
+        if not self.apply_settings_from_ui(show_message=False):
+            return
+        path = filedialog.asksaveasfilename(
+            title="Xuat macro",
+            defaultextension=".json",
+            filetypes=[("WAHU Macro JSON", "*.json"), ("JSON", "*.json")],
+        )
+        if not path:
+            return
+        try:
+            document = export_document(self.build_config_document())
+            atomic_write_json(path, document)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("Xuat macro", f"Khong the xuat macro: {error}")
+            return
+        self.set_status(f"Da xuat macro: {os.path.basename(path)}")
+        self.log(f"Da xuat macro: {path}")
+
+    def import_macro(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Nhap macro",
+            filetypes=[("WAHU Macro JSON", "*.json"), ("JSON", "*.json"), ("Tat ca", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            with open(path, "r", encoding="utf-8") as file:
+                document = migrate_document(json.load(file))
+            self.apply_config(document)
+            self.apply_settings_from_ui(show_message=False)
+            self.apply_hotkeys(show_message=False)
+        except (OSError, json.JSONDecodeError, ValueError, TypeError) as error:
+            messagebox.showerror("Nhap macro", f"Khong the nhap macro: {error}")
+            return
+        self.set_status(f"Da nhap macro: {os.path.basename(path)}")
+        self.log(f"Da nhap macro: {path}")
+
     def pick_game_folder(self) -> None:
         folder = filedialog.askdirectory(title="Chon thu muc game")
         if folder:
@@ -1209,6 +1328,11 @@ class AutoComboApp:
         try:
             autoclick_interval = self.parse_positive_float(self.autoclick_var.get(), "Delay auto click")
             combo_loop_delay = self.parse_positive_float(self.combo_loop_var.get(), "Delay lap combo")
+            speed_multiplier = clamp_speed(self.speed_var.get())
+            repeat_mode, repeat_count = normalize_repeat(self.repeat_mode_var.get(), self.repeat_count_var.get())
+            position_mode, fixed_x, fixed_y = normalize_position(
+                self.click_position_mode_var.get(), self.fixed_x_var.get(), self.fixed_y_var.get()
+            )
         except ValueError as error:
             messagebox.showerror("Cai dat", str(error))
             return False
@@ -1217,6 +1341,12 @@ class AutoComboApp:
             self.target_game_root = os.path.normpath(target_path)
             self.autoclick_interval = autoclick_interval
             self.combo_loop_delay = combo_loop_delay
+            self.speed_multiplier = speed_multiplier
+            self.repeat_mode = repeat_mode
+            self.repeat_count = repeat_count
+            self.click_position_mode = position_mode
+            self.fixed_x = fixed_x
+            self.fixed_y = fixed_y
             self.strict_game_check = bool(self.strict_game_check_var.get())
 
         self.set_status("Da ap dung cai dat")
@@ -1303,15 +1433,21 @@ class AutoComboApp:
             messagebox.showinfo("Phim nong", "Da ap dung phim nong")
         return True
 
-    def get_runtime_snapshot(self) -> tuple[str, float, float, list[dict], bool]:
+    def get_runtime_snapshot(self) -> dict:
         with self.state_lock:
-            return (
-                self.target_game_root,
-                self.autoclick_interval,
-                self.combo_loop_delay,
-                deep_copy_steps(self.combo_steps),
-                self.strict_game_check,
-            )
+            return {
+                "target_game_root": self.target_game_root,
+                "autoclick_interval": self.autoclick_interval,
+                "combo_loop_delay": self.combo_loop_delay,
+                "steps": deep_copy_steps(self.combo_steps),
+                "strict_game_check": self.strict_game_check,
+                "speed_multiplier": self.speed_multiplier,
+                "repeat_mode": self.repeat_mode,
+                "repeat_count": self.repeat_count,
+                "click_position_mode": self.click_position_mode,
+                "fixed_x": self.fixed_x,
+                "fixed_y": self.fixed_y,
+            }
 
     def is_target_game_active(self, target_root: str, strict_check: bool = True) -> bool:
         if not strict_check:
@@ -1346,69 +1482,140 @@ class AutoComboApp:
 
         return False
 
-    def perform_combo_once(self, steps: list[dict]) -> None:
+    def combo_wait(self, seconds: float) -> bool:
+        if seconds <= 0:
+            return self.combo_running.is_set() and not self.stop_all.is_set()
+        interrupted = self.combo_wake.wait(seconds)
+        if interrupted:
+            self.combo_wake.clear()
+        return self.combo_running.is_set() and not self.stop_all.is_set()
+
+    def click_wait(self, seconds: float) -> bool:
+        if seconds <= 0:
+            return self.click_running.is_set() and not self.stop_all.is_set()
+        interrupted = self.click_wake.wait(seconds)
+        if interrupted:
+            self.click_wake.clear()
+        return self.click_running.is_set() and not self.stop_all.is_set()
+
+    def perform_combo_once(self, steps: list[dict], speed_multiplier: float) -> bool:
+        speed = max(0.1, speed_multiplier)
         for step in steps:
             if self.stop_all.is_set() or not self.combo_running.is_set():
-                return
+                return False
 
             step_type = step.get("type", "key")
             value = str(step.get("value", "1"))
-            hold = float(step.get("hold", 0.04))
-            gap = float(step.get("gap", 0.05))
+            hold = float(step.get("hold", 0.04)) / speed
+            gap = float(step.get("gap", 0.05)) / speed
 
             if step_type == "key":
                 pydirectinput.keyDown(value)
-                time.sleep(hold)
-                pydirectinput.keyUp(value)
-                time.sleep(gap)
+                try:
+                    if not self.combo_wait(hold):
+                        return False
+                finally:
+                    pydirectinput.keyUp(value)
+                if not self.combo_wait(gap):
+                    return False
             elif step_type == "click":
                 pydirectinput.click(button=value)
-                time.sleep(gap)
+                if not self.combo_wait(gap):
+                    return False
+        return True
 
     def combo_worker(self) -> None:
+        completed_runs = 0
         while not self.stop_all.is_set():
-            target_root, _autoclick_interval, combo_loop_delay, steps, strict_check = self.get_runtime_snapshot()
+            snapshot = self.get_runtime_snapshot()
+            if not self.combo_running.is_set():
+                completed_runs = 0
+                self.combo_wake.wait(0.25)
+                self.combo_wake.clear()
+                continue
 
-            if self.combo_running.is_set() and steps and self.is_target_game_active(target_root, strict_check):
-                self.perform_combo_once(steps)
-                time.sleep(combo_loop_delay)
-            else:
-                time.sleep(0.02)
+            if not snapshot["steps"] or not self.is_target_game_active(
+                snapshot["target_game_root"], snapshot["strict_game_check"]
+            ):
+                self.combo_wake.wait(0.25)
+                self.combo_wake.clear()
+                continue
+
+            if self.perform_combo_once(snapshot["steps"], snapshot["speed_multiplier"]):
+                completed_runs += 1
+                if snapshot["repeat_mode"] == "count" and completed_runs >= snapshot["repeat_count"]:
+                    self.combo_running.clear()
+                    self.combo_wake.set()
+                    self.log(f"Auto Combo: da hoan tat {completed_runs} lan")
+                    completed_runs = 0
+                    continue
+                self.combo_wait(snapshot["combo_loop_delay"] / max(0.1, snapshot["speed_multiplier"]))
 
     def click_worker(self) -> None:
+        click_count = 0
         while not self.stop_all.is_set():
-            target_root, autoclick_interval, _combo_loop_delay, _steps, strict_check = self.get_runtime_snapshot()
+            snapshot = self.get_runtime_snapshot()
+            if not self.click_running.is_set():
+                click_count = 0
+                self.click_wake.wait(0.25)
+                self.click_wake.clear()
+                continue
 
-            if self.click_running.is_set() and self.is_target_game_active(target_root, strict_check):
-                pydirectinput.click(button="left")
-                time.sleep(autoclick_interval)
+            if not self.is_target_game_active(snapshot["target_game_root"], snapshot["strict_game_check"]):
+                self.click_wake.wait(0.25)
+                self.click_wake.clear()
+                continue
+
+            if snapshot["click_position_mode"] == "fixed":
+                pydirectinput.click(x=snapshot["fixed_x"], y=snapshot["fixed_y"], button="left")
             else:
-                time.sleep(0.02)
+                pydirectinput.click(button="left")
+            click_count += 1
+
+            if snapshot["repeat_mode"] == "count" and click_count >= snapshot["repeat_count"]:
+                self.click_running.clear()
+                self.click_wake.set()
+                self.log(f"Auto Click: da hoan tat {click_count} click")
+                click_count = 0
+                continue
+
+            interval = snapshot["autoclick_interval"] / max(0.1, snapshot["speed_multiplier"])
+            self.click_wait(interval)
 
     def toggle_combo(self) -> None:
         if self.combo_running.is_set():
             self.combo_running.clear()
+            self.combo_wake.set()
             self.log("Auto Combo: TAT")
         else:
+            self.combo_wake.clear()
             self.combo_running.set()
+            self.combo_wake.set()
             self.log("Auto Combo: BAT")
 
     def toggle_click(self) -> None:
         if self.click_running.is_set():
             self.click_running.clear()
+            self.click_wake.set()
             self.log("Auto Click: TAT")
         else:
+            self.click_wake.clear()
             self.click_running.set()
+            self.click_wake.set()
             self.log("Auto Click: BAT")
 
     def emergency_stop(self) -> None:
         self.combo_running.clear()
         self.click_running.clear()
+        self.combo_wake.set()
+        self.click_wake.set()
         self.log("Dung khan cap: da tat tat ca macro")
 
     def request_exit(self) -> None:
         self.log("Da yeu cau thoat bang phim nong")
         self.stop_all.set()
+        self.combo_wake.set()
+        self.click_wake.set()
 
     def set_status(self, text: str) -> None:
         self.status_var.set(text)
@@ -1439,8 +1646,8 @@ class AutoComboApp:
         self.combo_status_var.set("BAT" if self.combo_running.is_set() else "TAT")
         self.click_status_var.set("BAT" if self.click_running.is_set() else "TAT")
 
-        target_root, _autoclick_interval, _combo_loop_delay, _steps, strict_check = self.get_runtime_snapshot()
-        game_active = self.is_target_game_active(target_root, strict_check)
+        snapshot = self.get_runtime_snapshot()
+        game_active = self.is_target_game_active(snapshot["target_game_root"], snapshot["strict_game_check"])
         self.game_status_var.set("CO" if game_active else "KHONG")
 
         fg_path = get_foreground_process_path()
@@ -1458,12 +1665,7 @@ class AutoComboApp:
 
         self.root.after(250, self.refresh_runtime_status)
 
-    def save_config(self) -> None:
-        if not self.apply_settings_from_ui(show_message=False):
-            return
-
-        self.save_current_to_selected_combo_set(show_message=False)
-
+    def build_config_document(self) -> dict:
         active_combo_set = self.combo_set_var.get().strip()
         if active_combo_set not in self.combo_sets:
             active_combo_set = next(iter(self.combo_sets))
@@ -1477,11 +1679,16 @@ class AutoComboApp:
             }
             for name, payload in self.combo_sets.items()
         }
-
-        config = {
+        return {
             "target_game_root": self.target_game_root,
             "autoclick_interval": self.autoclick_interval,
             "combo_loop_delay": self.combo_loop_delay,
+            "speed_multiplier": self.speed_multiplier,
+            "repeat_mode": self.repeat_mode,
+            "repeat_count": self.repeat_count,
+            "click_position_mode": self.click_position_mode,
+            "fixed_x": self.fixed_x,
+            "fixed_y": self.fixed_y,
             "strict_game_check": self.strict_game_check,
             "hotkeys": self.build_hotkey_map(),
             "steps": deep_copy_steps(self.combo_steps),
@@ -1490,14 +1697,17 @@ class AutoComboApp:
             "combo_sets": combo_sets_payload,
         }
 
+    def save_config(self) -> None:
+        if not self.apply_settings_from_ui(show_message=False):
+            return
+        self.save_current_to_selected_combo_set(show_message=False)
         try:
-            with open(CONFIG_FILE, "w", encoding="utf-8") as file:
-                json.dump(config, file, indent=2)
-        except OSError as error:
+            atomic_write_json(CONFIG_FILE, export_document(self.build_config_document()))
+        except (OSError, ValueError) as error:
             messagebox.showerror("Luu", f"Khong the luu cau hinh: {error}")
             return
 
-        self.log(f"Da luu cau hinh: {CONFIG_FILE}")
+        self.log(f"Da luu cau hinh atomic: {CONFIG_FILE}")
         self.set_status("Da luu cau hinh")
         messagebox.showinfo("Luu", "Da luu cau hinh")
 
@@ -1510,8 +1720,8 @@ class AutoComboApp:
 
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as file:
-                loaded = json.load(file)
-        except (OSError, json.JSONDecodeError) as error:
+                loaded = migrate_document(json.load(file))
+        except (OSError, json.JSONDecodeError, ValueError, TypeError) as error:
             messagebox.showerror("Tai", f"Khong the tai cau hinh: {error}")
             return
 
@@ -1527,6 +1737,16 @@ class AutoComboApp:
         target_game_root = str(config.get("target_game_root", DEFAULT_CONFIG["target_game_root"]))
         autoclick_interval = config.get("autoclick_interval", DEFAULT_CONFIG["autoclick_interval"])
         combo_loop_delay = config.get("combo_loop_delay", DEFAULT_CONFIG["combo_loop_delay"])
+        speed_multiplier = clamp_speed(config.get("speed_multiplier", DEFAULT_CONFIG["speed_multiplier"]))
+        repeat_mode, repeat_count = normalize_repeat(
+            config.get("repeat_mode", DEFAULT_CONFIG["repeat_mode"]),
+            config.get("repeat_count", DEFAULT_CONFIG["repeat_count"]),
+        )
+        click_position_mode, fixed_x, fixed_y = normalize_position(
+            config.get("click_position_mode", DEFAULT_CONFIG["click_position_mode"]),
+            config.get("fixed_x", DEFAULT_CONFIG["fixed_x"]),
+            config.get("fixed_y", DEFAULT_CONFIG["fixed_y"]),
+        )
         strict_game_check = bool(config.get("strict_game_check", True))
 
         steps = config.get("steps", DEFAULT_STEPS)
@@ -1568,6 +1788,18 @@ class AutoComboApp:
             active_combo_set = next(iter(parsed_combo_sets))
 
         self.target_var.set(target_game_root)
+        self.speed_var.set(str(speed_multiplier))
+        self.repeat_mode_var.set(repeat_mode)
+        self.repeat_count_var.set(str(repeat_count))
+        self.click_position_mode_var.set(click_position_mode)
+        self.fixed_x_var.set(str(fixed_x))
+        self.fixed_y_var.set(str(fixed_y))
+        self.speed_multiplier = speed_multiplier
+        self.repeat_mode = repeat_mode
+        self.repeat_count = repeat_count
+        self.click_position_mode = click_position_mode
+        self.fixed_x = fixed_x
+        self.fixed_y = fixed_y
         self.strict_game_check_var.set(strict_game_check)
         self.strict_game_check = strict_game_check
 
@@ -1602,6 +1834,8 @@ class AutoComboApp:
         self.stop_all.set()
         self.combo_running.clear()
         self.click_running.clear()
+        self.combo_wake.set()
+        self.click_wake.set()
 
         self.recording_active = False
         self.unhook_recording_listeners()

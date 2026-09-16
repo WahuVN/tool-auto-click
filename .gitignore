@@ -19,3 +19,8 @@ Thumbs.db
 
 # Local logs
 *.log
+
+# Packaging output
+build/
+dist/
+*.spec
